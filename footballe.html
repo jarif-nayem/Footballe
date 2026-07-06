@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footballe — Guess the mystery player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a1f16;
+    --bg-2:#0e2a1d;
+    --panel:#123524;
+    --panel-2:#173f2a;
+    --line: rgba(244,255,248,0.10);
+    --line-strong: rgba(244,255,248,0.22);
+    --white:#f4fff8;
+    --dim:#9db3a6;
+    --gold:#e8b84b;
+    --correct:#3cb371;
+    --correct-text:#eafff2;
+    --close:#f2a93a;
+    --close-text:#2a1c00;
+    --wrong:#2c3a34;
+    --wrong-text:#c7d6cd;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #12321f 0%, transparent 60%),
+      repeating-linear-gradient(90deg, var(--bg) 0 80px, var(--bg-2) 80px 160px);
+    color:var(--white);
+    font-family:'Work Sans', sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+  }
+
+  /* ---------- Header / scoreboard ---------- */
+  header{
+    width:100%;
+    max-width:760px;
+    text-align:center;
+    margin-bottom:18px;
+    position:relative;
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    position:relative;
+  }
+  .logo-ball{
+    width:30px;height:30px;flex:none;
+  }
+  h1{
+    font-family:'Anton', sans-serif;
+    letter-spacing:3px;
+    font-size:clamp(32px,7vw,52px);
+    margin:0;
+    color:var(--white);
+    text-shadow: 0 0 18px rgba(60,179,113,0.35);
+  }
+  h1 span{color:var(--gold);}
+  .subtitle{
+    color:var(--dim);
+    font-size:14px;
+    margin-top:4px;
+    letter-spacing:0.4px;
+  }
+  .help-btn{
+    position:absolute;
+    right:0; top:0;
+    width:34px;height:34px;
+    border-radius:50%;
+    border:1px solid var(--line-strong);
+    background:var(--panel);
+    color:var(--white);
+    font-family:'Anton',sans-serif;
+    font-size:16px;
+    cursor:pointer;
+  }
+  .help-btn:hover{background:var(--panel-2);}
+
+  .scoreline{
+    display:flex;
+    justify-content:center;
+    gap:18px;
+    margin-top:14px;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .score-chip{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:6px 16px;
+    font-size:13px;
+    letter-spacing:1px;
+    color:var(--dim);
+  }
+  .score-chip b{color:var(--gold);}
+
+  /* ---------- Search ---------- */
+  .search-wrap{
+    width:100%;
+    max-width:640px;
+    position:relative;
+    margin:22px 0 20px;
+  }
+  #guess-input{
+    width:100%;
+    padding:14px 16px;
+    font-size:16px;
+    font-family:'Work Sans', sans-serif;
+    border-radius:var(--radius);
+    border:2px solid var(--line-strong);
+    background:var(--panel);
+    color:var(--white);
+    outline:none;
+  }
+  #guess-input::placeholder{color:var(--dim);}
+  #guess-input:focus{border-color:var(--gold);}
+  #guess-input:disabled{opacity:0.5;}
+  .suggestions{
+    position:absolute;
+    top:calc(100% + 6px);
+    left:0; right:0;
+    background:var(--panel-2);
+    border:1px solid var(--line-strong);
+    border-radius:var(--radius);
+    overflow:hidden;
+    z-index:20;
+    max-height:260px;
+    overflow-y:auto;
+    box-shadow:0 12px 30px rgba(0,0,0,0.45);
+  }
+  .suggestions button{
+    display:flex;
+    justify-content:space-between;
+    width:100%;
+    text-align:left;
+    padding:10px 14px;
+    background:none;
+    border:none;
+    border-bottom:1px solid var(--line);
+    color:var(--white);
+    font-family:'Work Sans', sans-serif;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .suggestions button:last-child{border-bottom:none;}
+  .suggestions button:hover, .suggestions button.active{background:var(--panel);}
+  .suggestions .s-club{color:var(--dim); font-size:12px;}
+
+  /* ---------- Board ---------- */
+  .board-wrap{
+    width:100%;
+    max-width:760px;
+    overflow-x:auto;
+  }
+  table.board{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:6px;
+    min-width:560px;
+  }
+  table.board th{
+    font-family:'Anton', sans-serif;
+    font-size:13px;
+    letter-spacing:1.5px;
+    color:var(--dim);
+    text-transform:uppercase;
+    padding:8px 6px;
+    border-bottom:2px solid var(--line-strong);
+  }
+  table.board td{
+    padding:0;
+    height:58px;
+  }
+  .tile{
+    height:58px;
+    border-radius:8px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:4px 6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--dim);
+    line-height:1.25;
+    transform:scaleY(1);
+    transition:transform .18s ease;
+  }
+  .tile.name-tile{
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    color:var(--white);
+  }
+  .tile.flat{transform:scaleY(0.05);}
+  .tile.correct{background:var(--correct); border-color:var(--correct); color:var(--correct-text);}
+  .tile.close{background:var(--close); border-color:var(--close); color:var(--close-text);}
+  .tile.wrong{background:var(--wrong); border-color:var(--wrong); color:var(--wrong-text);}
+
+  /* ---------- Legend ---------- */
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:16px;
+    margin-top:22px;
+    font-size:12.5px;
+    color:var(--dim);
+  }
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .swatch{width:14px;height:14px;border-radius:3px; display:inline-block;}
+  .swatch.correct{background:var(--correct);}
+  .swatch.close{background:var(--close);}
+  .swatch.wrong{background:var(--wrong);}
+
+  /* ---------- Result banner ---------- */
+  .result-banner{
+    margin-top:22px;
+    width:100%;
+    max-width:640px;
+    background:var(--panel);
+    border:1px solid var(--line-strong);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    text-align:center;
+    display:none;
+  }
+  .result-banner.show{display:block;}
+  .result-banner h2{
+    font-family:'Anton', sans-serif;
+    letter-spacing:1px;
+    margin:0 0 6px;
+    font-size:22px;
+  }
+  .result-banner.win h2{color:var(--correct);}
+  .result-banner.lose h2{color:var(--close);}
+  .result-banner p{margin:4px 0; color:var(--dim); font-size:14px;}
+  .result-banner .player-name{color:var(--white); font-weight:700;}
+
+  .actions{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    margin-top:14px;
+    flex-wrap:wrap;
+  }
+  .btn{
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    padding:10px 18px;
+    border-radius:999px;
+    border:1px solid var(--line-strong);
+    background:var(--panel-2);
+    color:var(--white);
+    cursor:pointer;
+  }
+  .btn.primary{background:var(--gold); color:#25200a; border-color:var(--gold);}
+  .btn:hover{filter:brightness(1.1);}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.6);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--panel-2);
+    border:1px solid var(--line-strong);
+    border-radius:14px;
+    max-width:460px;
+    width:100%;
+    padding:26px;
+    max-height:80vh;
+    overflow-y:auto;
+  }
+  .modal h2{
+    font-family:'Anton', sans-serif;
+    letter-spacing:1px;
+    margin-top:0;
+  }
+  .modal p{color:var(--dim); font-size:14px; line-height:1.6;}
+  .modal .close-x{
+    float:right;
+    background:none;
+    border:none;
+    color:var(--dim);
+    font-size:20px;
+    cursor:pointer;
+  }
+  .pos-legend{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:4px 14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--white);
+    margin-top:10px;
+  }
+  footer{
+    margin-top:34px;
+    color:var(--dim);
+    font-size:11.5px;
+    text-align:center;
+    letter-spacing:0.3px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <svg class="logo-ball" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f4fff8" stroke="#123524" stroke-width="4"/><polygon points="50,28 66,40 60,58 40,58 34,40" fill="#123524"/><line x1="50" y1="28" x2="50" y2="4" stroke="#123524" stroke-width="4"/><line x1="66" y1="40" x2="90" y2="30" stroke="#123524" stroke-width="4"/><line x1="60" y1="58" x2="76" y2="82" stroke="#123524" stroke-width="4"/><line x1="40" y1="58" x2="24" y2="82" stroke="#123524" stroke-width="4"/><line x1="34" y1="40" x2="10" y2="30" stroke="#123524" stroke-width="4"/></svg>
+    <h1>FOOTBALL<span>E</span></h1>
+    <button class="help-btn" id="help-btn" aria-label="How to play">?</button>
+  </div>
+  <div class="subtitle">Guess today's mystery footballer in 8 tries — 210 players and counting</div>
+  <div class="scoreline">
+    <div class="score-chip">GUESSES <b id="guess-count">0</b>/8</div>
+    <div class="score-chip" id="mode-chip">MODE <b>DAILY</b></div>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <input id="guess-input" type="text" autocomplete="off" placeholder="Type a player's name…">
+  <div class="suggestions" id="suggestions" style="display:none;"></div>
+</div>
+
+<div class="board-wrap">
+  <table class="board">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Nationality</th>
+        <th>Club</th>
+        <th>Position</th>
+      </tr>
+    </thead>
+    <tbody id="board-body"></tbody>
+  </table>
+</div>
+
+<div class="legend">
+  <span><span class="swatch correct"></span> Correct</span>
+  <span><span class="swatch close"></span> Close (overlap)</span>
+  <span><span class="swatch wrong"></span> Wrong</span>
+</div>
+
+<div class="result-banner" id="result-banner">
+  <h2 id="result-title"></h2>
+  <p id="result-sub"></p>
+  <div class="actions">
+    <button class="btn" id="copy-btn">Copy results</button>
+    <button class="btn primary" id="new-game-btn">Play infinite mode</button>
+  </div>
+</div>
+
+<footer>
+  Fan-made clone inspired by Valorantle · Not affiliated with any football club, league, or the New York Times
+</footer>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <button class="close-x" id="modal-close">✕</button>
+    <h2>How to play</h2>
+    <p>Type in a footballer's name and see where the color-coded clues lead you. You have 8 tries to find the mystery player.</p>
+    <p><span class="swatch correct" style="display:inline-block;vertical-align:middle;"></span> <b>Green</b> — that attribute is an exact match.<br>
+    <span class="swatch close" style="display:inline-block;vertical-align:middle;"></span> <b>Amber</b> — close, e.g. the position overlaps but isn't identical.<br>
+    <span class="swatch wrong" style="display:inline-block;vertical-align:middle;"></span> <b>Gray</b> — wrong, no match at all.</p>
+    <p>Position abbreviations:</p>
+    <div class="pos-legend">
+      <span>GK — Goalkeeper</span><span>CB — Center Back</span>
+      <span>LB — Left Back</span><span>RB — Right Back</span>
+      <span>CDM — Def. Mid</span><span>CM — Central Mid</span>
+      <span>CAM — Att. Mid</span><span>LW — Left Winger</span>
+      <span>RW — Right Winger</span><span>ST — Striker</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- Player database ---------------- */
+const players = [
+  {name:"Lionel Messi", nat:"Argentina", club:"Inter Miami", pos:["RW"]},
+  {name:"Cristiano Ronaldo", nat:"Portugal", club:"Al Nassr", pos:["ST"]},
+  {name:"Kylian Mbappé", nat:"France", club:"Real Madrid", pos:["ST","LW"]},
+  {name:"Erling Haaland", nat:"Norway", club:"Manchester City", pos:["ST"]},
+  {name:"Kevin De Bruyne", nat:"Belgium", club:"Napoli", pos:["CAM","CM"]},
+  {name:"Vinícius Júnior", nat:"Brazil", club:"Real Madrid", pos:["LW"]},
+  {name:"Jude Bellingham", nat:"England", club:"Real Madrid", pos:["CM","CAM"]},
+  {name:"Mohamed Salah", nat:"Egypt", club:"Liverpool", pos:["RW"]},
+  {name:"Harry Kane", nat:"England", club:"Bayern Munich", pos:["ST"]},
+  {name:"Robert Lewandowski", nat:"Poland", club:"Barcelona", pos:["ST"]},
+  {name:"Neymar Jr", nat:"Brazil", club:"Santos", pos:["LW"]},
+  {name:"Bukayo Saka", nat:"England", club:"Arsenal", pos:["RW"]},
+  {name:"Phil Foden", nat:"England", club:"Manchester City", pos:["CAM","LW"]},
+  {name:"Rodri", nat:"Spain", club:"Manchester City", pos:["CDM"]},
+  {name:"Virgil van Dijk", nat:"Netherlands", club:"Liverpool", pos:["CB"]},
+  {name:"Alisson Becker", nat:"Brazil", club:"Liverpool", pos:["GK"]},
+  {name:"Thibaut Courtois", nat:"Belgium", club:"Real Madrid", pos:["GK"]},
+  {name:"Manuel Neuer", nat:"Germany", club:"Bayern Munich", pos:["GK"]},
+  {name:"Marc-André ter Stegen", nat:"Germany", club:"Barcelona", pos:["GK"]},
+  {name:"Alphonso Davies", nat:"Canada", club:"Bayern Munich", pos:["LB"]},
+  {name:"Trent Alexander-Arnold", nat:"England", club:"Real Madrid", pos:["RB"]},
+  {name:"Achraf Hakimi", nat:"Morocco", club:"Paris Saint-Germain", pos:["RB"]},
+  {name:"Antonio Rüdiger", nat:"Germany", club:"Real Madrid", pos:["CB"]},
+  {name:"Rúben Dias", nat:"Portugal", club:"Manchester City", pos:["CB"]},
+  {name:"Declan Rice", nat:"England", club:"Arsenal", pos:["CDM","CM"]},
+  {name:"Frenkie de Jong", nat:"Netherlands", club:"Barcelona", pos:["CM"]},
+  {name:"Pedri", nat:"Spain", club:"Barcelona", pos:["CM","CAM"]},
+  {name:"Gavi", nat:"Spain", club:"Barcelona", pos:["CM"]},
+  {name:"Jamal Musiala", nat:"Germany", club:"Bayern Munich", pos:["CAM","LW"]},
+  {name:"Lautaro Martínez", nat:"Argentina", club:"Inter Milan", pos:["ST"]},
+  {name:"Victor Osimhen", nat:"Nigeria", club:"Galatasaray", pos:["ST"]},
+  {name:"Ousmane Dembélé", nat:"France", club:"Paris Saint-Germain", pos:["RW"]},
+  {name:"Rafael Leão", nat:"Portugal", club:"AC Milan", pos:["LW"]},
+  {name:"Bernardo Silva", nat:"Portugal", club:"Manchester City", pos:["CAM","RW"]},
+  {name:"Casemiro", nat:"Brazil", club:"Manchester United", pos:["CDM"]},
+  {name:"Son Heung-min", nat:"South Korea", club:"Los Angeles FC", pos:["LW","RW"]},
+  {name:"Karim Benzema", nat:"France", club:"Al-Ittihad", pos:["ST"]},
+  {name:"N'Golo Kanté", nat:"France", club:"Al-Ittihad", pos:["CDM","CM"]},
+  {name:"Luka Modrić", nat:"Croatia", club:"AC Milan", pos:["CM"]},
+  {name:"Joshua Kimmich", nat:"Germany", club:"Bayern Munich", pos:["CDM","RB"]},
+  {name:"Ilkay Gündogan", nat:"Germany", club:"Manchester City", pos:["CM"]},
+  {name:"Enzo Fernández", nat:"Argentina", club:"Chelsea", pos:["CM","CDM"]},
+  {name:"Marcus Rashford", nat:"England", club:"Barcelona", pos:["LW","ST"]},
+  {name:"Anthony Gordon", nat:"England", club:"Barcelona", pos:["RW","LW"]},
+  {name:"Ibrahima Konaté", nat:"France", club:"Real Madrid", pos:["CB"]},
+  {name:"Marc Cucurella", nat:"Spain", club:"Real Madrid", pos:["LB","CB"]},
+  {name:"Sandro Tonali", nat:"Italy", club:"Tottenham Hotspur", pos:["CM"]},
+  {name:"Gianluigi Donnarumma", nat:"Italy", club:"Manchester City", pos:["GK"]},
+  {name:"Tijjani Reijnders", nat:"Netherlands", club:"Manchester City", pos:["CM"]},
+  {name:"Rayan Cherki", nat:"France", club:"Manchester City", pos:["CAM","LW"]},
+  {name:"Geovany Quenda", nat:"Portugal", club:"Chelsea", pos:["RW"]},
+  {name:"Rasmus Højlund", nat:"Denmark", club:"Napoli", pos:["ST"]},
+  {name:"Lois Openda", nat:"Belgium", club:"Juventus", pos:["ST"]},
+  {name:"Piero Hincapié", nat:"Ecuador", club:"Arsenal", pos:["LB","CB"]},
+  {name:"Eberechi Eze", nat:"England", club:"Arsenal", pos:["CAM","LW"]},
+  {name:"Martín Zubimendi", nat:"Spain", club:"Arsenal", pos:["CDM"]},
+  {name:"Viktor Gyökeres", nat:"Sweden", club:"Arsenal", pos:["ST"]},
+  {name:"Riccardo Calafiori", nat:"Italy", club:"Arsenal", pos:["CB","LB"]},
+  {name:"Noni Madueke", nat:"England", club:"Arsenal", pos:["RW"]},
+  {name:"William Saliba", nat:"France", club:"Arsenal", pos:["CB"]},
+  {name:"Gabriel Magalhães", nat:"Brazil", club:"Arsenal", pos:["CB"]},
+  {name:"David Raya", nat:"Spain", club:"Arsenal", pos:["GK"]},
+  {name:"Martin Ødegaard", nat:"Norway", club:"Arsenal", pos:["CAM"]},
+  {name:"Cole Palmer", nat:"England", club:"Chelsea", pos:["CAM","RW"]},
+  {name:"Moisés Caicedo", nat:"Ecuador", club:"Chelsea", pos:["CDM"]},
+  {name:"Levi Colwill", nat:"England", club:"Chelsea", pos:["CB"]},
+  {name:"Reece James", nat:"England", club:"Chelsea", pos:["RB"]},
+  {name:"João Pedro", nat:"Brazil", club:"Chelsea", pos:["ST","CAM"]},
+  {name:"Jamie Gittens", nat:"England", club:"Chelsea", pos:["LW"]},
+  {name:"Estêvão", nat:"Brazil", club:"Chelsea", pos:["RW"]},
+  {name:"Alejandro Garnacho", nat:"Argentina", club:"Chelsea", pos:["LW"]},
+  {name:"Bryan Mbeumo", nat:"Cameroon", club:"Manchester United", pos:["RW"]},
+  {name:"Matheus Cunha", nat:"Brazil", club:"Manchester United", pos:["ST","CAM"]},
+  {name:"Benjamin Šeško", nat:"Slovenia", club:"Manchester United", pos:["ST"]},
+  {name:"Bruno Fernandes", nat:"Portugal", club:"Manchester United", pos:["CAM","CM"]},
+  {name:"Noussair Mazraoui", nat:"Morocco", club:"Manchester United", pos:["RB"]},
+  {name:"Diogo Dalot", nat:"Portugal", club:"Manchester United", pos:["RB"]},
+  {name:"Lisandro Martínez", nat:"Argentina", club:"Manchester United", pos:["CB"]},
+  {name:"Leny Yoro", nat:"France", club:"Manchester United", pos:["CB"]},
+  {name:"Kobbie Mainoo", nat:"England", club:"Manchester United", pos:["CM"]},
+  {name:"Florian Wirtz", nat:"Germany", club:"Liverpool", pos:["CAM"]},
+  {name:"Alexander Isak", nat:"Sweden", club:"Liverpool", pos:["ST"]},
+  {name:"Jérémy Jacquet", nat:"France", club:"Liverpool", pos:["CB"]},
+  {name:"Dominik Szoboszlai", nat:"Hungary", club:"Liverpool", pos:["CM","RB"]},
+  {name:"Cody Gakpo", nat:"Netherlands", club:"Liverpool", pos:["LW","ST"]},
+  {name:"Ryan Gravenberch", nat:"Netherlands", club:"Liverpool", pos:["CM"]},
+  {name:"Andrew Robertson", nat:"Scotland", club:"Liverpool", pos:["LB"]},
+  {name:"Milos Kerkez", nat:"Hungary", club:"Liverpool", pos:["LB"]},
+  {name:"Alexis Mac Allister", nat:"Argentina", club:"Liverpool", pos:["CM"]},
+  {name:"Federico Chiesa", nat:"Italy", club:"Liverpool", pos:["RW"]},
+  {name:"James Maddison", nat:"England", club:"Tottenham Hotspur", pos:["CAM"]},
+  {name:"Dominic Solanke", nat:"England", club:"Tottenham Hotspur", pos:["ST"]},
+  {name:"Guglielmo Vicario", nat:"Italy", club:"Tottenham Hotspur", pos:["GK"]},
+  {name:"Cristian Romero", nat:"Argentina", club:"Tottenham Hotspur", pos:["CB"]},
+  {name:"Micky van de Ven", nat:"Netherlands", club:"Tottenham Hotspur", pos:["CB"]},
+  {name:"Destiny Udogie", nat:"Italy", club:"Tottenham Hotspur", pos:["LB"]},
+  {name:"Pedro Porro", nat:"Spain", club:"Tottenham Hotspur", pos:["RB"]},
+  {name:"Xavi Simons", nat:"Netherlands", club:"Tottenham Hotspur", pos:["CAM"]},
+  {name:"Mohammed Kudus", nat:"Ghana", club:"Tottenham Hotspur", pos:["RW","CAM"]},
+  {name:"Michael Olise", nat:"France", club:"Bayern Munich", pos:["RW"]},
+  {name:"Luis Díaz", nat:"Colombia", club:"Bayern Munich", pos:["LW"]},
+  {name:"Ismaël Saibari", nat:"Morocco", club:"Bayern Munich", pos:["ST","CAM"]},
+  {name:"Nathaniel Brown", nat:"Germany", club:"Bayern Munich", pos:["LB"]},
+  {name:"Dayot Upamecano", nat:"France", club:"Bayern Munich", pos:["CB"]},
+  {name:"Konrad Laimer", nat:"Austria", club:"Bayern Munich", pos:["CM","RB"]},
+  {name:"Jonathan Tah", nat:"Germany", club:"Bayern Munich", pos:["CB"]},
+  {name:"Vitinha", nat:"Portugal", club:"Paris Saint-Germain", pos:["CM"]},
+  {name:"Khvicha Kvaratskhelia", nat:"Georgia", club:"Paris Saint-Germain", pos:["LW"]},
+  {name:"Nuno Mendes", nat:"Portugal", club:"Paris Saint-Germain", pos:["LB"]},
+  {name:"Marquinhos", nat:"Brazil", club:"Paris Saint-Germain", pos:["CB"]},
+  {name:"Willian Pacho", nat:"Ecuador", club:"Paris Saint-Germain", pos:["CB"]},
+  {name:"João Neves", nat:"Portugal", club:"Paris Saint-Germain", pos:["CM","CDM"]},
+  {name:"Désiré Doué", nat:"France", club:"Paris Saint-Germain", pos:["RW","CAM"]},
+  {name:"Bradley Barcola", nat:"France", club:"Paris Saint-Germain", pos:["LW"]},
+  {name:"Lucas Chevalier", nat:"France", club:"Paris Saint-Germain", pos:["GK"]},
+  {name:"Warren Zaïre-Emery", nat:"France", club:"Paris Saint-Germain", pos:["CM"]},
+  {name:"Hakan Çalhanoğlu", nat:"Turkey", club:"Inter Milan", pos:["CM"]},
+  {name:"Nicolò Barella", nat:"Italy", club:"Inter Milan", pos:["CM"]},
+  {name:"Alessandro Bastoni", nat:"Italy", club:"Inter Milan", pos:["CB"]},
+  {name:"Yann Sommer", nat:"Switzerland", club:"Inter Milan", pos:["GK"]},
+  {name:"Federico Dimarco", nat:"Italy", club:"Inter Milan", pos:["LB"]},
+  {name:"Denzel Dumfries", nat:"Netherlands", club:"Inter Milan", pos:["RB"]},
+  {name:"Marcus Thuram", nat:"France", club:"Inter Milan", pos:["ST"]},
+  {name:"Christian Pulisic", nat:"United States", club:"AC Milan", pos:["RW","CAM"]},
+  {name:"Mike Maignan", nat:"France", club:"AC Milan", pos:["GK"]},
+  {name:"Fikayo Tomori", nat:"England", club:"AC Milan", pos:["CB"]},
+  {name:"Théo Hernández", nat:"France", club:"AC Milan", pos:["LB"]},
+  {name:"Dušan Vlahović", nat:"Serbia", club:"Juventus", pos:["ST"]},
+  {name:"Kenan Yıldız", nat:"Turkey", club:"Juventus", pos:["RW","CAM"]},
+  {name:"Federico Gatti", nat:"Italy", club:"Juventus", pos:["CB"]},
+  {name:"Michele Di Gregorio", nat:"Italy", club:"Juventus", pos:["GK"]},
+  {name:"Teun Koopmeiners", nat:"Netherlands", club:"Juventus", pos:["CM"]},
+  {name:"Khéphren Thuram", nat:"France", club:"Juventus", pos:["CM","CDM"]},
+  {name:"Randal Kolo Muani", nat:"France", club:"Juventus", pos:["ST"]},
+  {name:"Weston McKennie", nat:"United States", club:"Juventus", pos:["CM"]},
+  {name:"Scott McTominay", nat:"Scotland", club:"Napoli", pos:["CM"]},
+  {name:"Alex Meret", nat:"Italy", club:"Napoli", pos:["GK"]},
+  {name:"Giovanni Di Lorenzo", nat:"Italy", club:"Napoli", pos:["RB"]},
+  {name:"Romelu Lukaku", nat:"Belgium", club:"Napoli", pos:["ST"]},
+  {name:"Jan Oblak", nat:"Slovenia", club:"Atlético Madrid", pos:["GK"]},
+  {name:"José Giménez", nat:"Uruguay", club:"Atlético Madrid", pos:["CB"]},
+  {name:"Julián Álvarez", nat:"Argentina", club:"Atlético Madrid", pos:["ST","CAM"]},
+  {name:"Alexander Sørloth", nat:"Norway", club:"Atlético Madrid", pos:["ST"]},
+  {name:"Marcos Llorente", nat:"Spain", club:"Atlético Madrid", pos:["CM","RB"]},
+  {name:"Robin Le Normand", nat:"Spain", club:"Atlético Madrid", pos:["CB"]},
+  {name:"Nahuel Molina", nat:"Argentina", club:"Atlético Madrid", pos:["RB"]},
+  {name:"Rodrigo De Paul", nat:"Argentina", club:"Atlético Madrid", pos:["CM"]},
+  {name:"Álex Baena", nat:"Spain", club:"Atlético Madrid", pos:["CAM","LW"]},
+  {name:"Serhou Guirassy", nat:"Guinea", club:"Borussia Dortmund", pos:["ST"]},
+  {name:"Karim Adeyemi", nat:"Germany", club:"Borussia Dortmund", pos:["LW","RW"]},
+  {name:"Julian Brandt", nat:"Germany", club:"Borussia Dortmund", pos:["CAM"]},
+  {name:"Nico Schlotterbeck", nat:"Germany", club:"Borussia Dortmund", pos:["CB"]},
+  {name:"Gregor Kobel", nat:"Switzerland", club:"Borussia Dortmund", pos:["GK"]},
+  {name:"Felix Nmecha", nat:"Germany", club:"Borussia Dortmund", pos:["CM"]},
+  {name:"Patrik Schick", nat:"Czech Republic", club:"Bayer Leverkusen", pos:["ST"]},
+  {name:"Granit Xhaka", nat:"Switzerland", club:"Bayer Leverkusen", pos:["CDM","CM"]},
+  {name:"Exequiel Palacios", nat:"Argentina", club:"Bayer Leverkusen", pos:["CM"]},
+  {name:"Nathan Tella", nat:"Nigeria", club:"Bayer Leverkusen", pos:["RW"]},
+  {name:"David Raum", nat:"Germany", club:"RB Leipzig", pos:["LB"]},
+  {name:"Assan Ouédraogo", nat:"Germany", club:"RB Leipzig", pos:["CM"]},
+  {name:"Bruno Guimarães", nat:"Brazil", club:"Newcastle United", pos:["CDM","CM"]},
+  {name:"Nick Pope", nat:"England", club:"Newcastle United", pos:["GK"]},
+  {name:"Fabian Schär", nat:"Switzerland", club:"Newcastle United", pos:["CB"]},
+  {name:"Anthony Elanga", nat:"Sweden", club:"Newcastle United", pos:["LW","RW"]},
+  {name:"Harvey Barnes", nat:"England", club:"Newcastle United", pos:["LW"]},
+  {name:"Nico Williams", nat:"Spain", club:"Athletic Bilbao", pos:["LW","RW"]},
+  {name:"Álvaro Morata", nat:"Spain", club:"Como", pos:["ST"]},
+  {name:"Mikel Merino", nat:"Spain", club:"Arsenal", pos:["CM","CAM"]},
+  {name:"Aymeric Laporte", nat:"Spain", club:"Al Nassr", pos:["CB"]},
+  {name:"Sadio Mané", nat:"Senegal", club:"Al Nassr", pos:["LW","RW"]},
+  {name:"Riyad Mahrez", nat:"Algeria", club:"Al Ahli", pos:["RW"]},
+  {name:"João Cancelo", nat:"Portugal", club:"Al Hilal", pos:["RB","LB"]},
+  {name:"Rúben Neves", nat:"Portugal", club:"Al Hilal", pos:["CDM"]},
+  {name:"Aleksandar Mitrović", nat:"Serbia", club:"Al Hilal", pos:["ST"]},
+  {name:"Kai Havertz", nat:"Germany", club:"Arsenal", pos:["ST","CAM"]},
+  {name:"Leroy Sané", nat:"Germany", club:"Galatasaray", pos:["RW"]},
+  {name:"Niclas Füllkrug", nat:"Germany", club:"West Ham United", pos:["ST"]},
+  {name:"Jack Grealish", nat:"England", club:"Everton", pos:["LW","CAM"]},
+  {name:"Ollie Watkins", nat:"England", club:"Aston Villa", pos:["ST"]},
+  {name:"Morgan Rogers", nat:"England", club:"Aston Villa", pos:["CAM","LW"]},
+  {name:"Emiliano Martínez", nat:"Argentina", club:"Aston Villa", pos:["GK"]},
+  {name:"Youri Tielemans", nat:"Belgium", club:"Aston Villa", pos:["CM"]},
+  {name:"Nicolás Otamendi", nat:"Argentina", club:"Benfica", pos:["CB"]},
+  {name:"Endrick", nat:"Brazil", club:"Real Madrid", pos:["ST"]},
+  {name:"Lucas Paquetá", nat:"Brazil", club:"West Ham United", pos:["CAM"]},
+  {name:"Iliman Ndiaye", nat:"Senegal", club:"Everton", pos:["LW","RW"]},
+  {name:"Thomas Partey", nat:"Ghana", club:"Villarreal", pos:["CDM"]},
+  {name:"Tyler Adams", nat:"United States", club:"Bournemouth", pos:["CDM"]},
+  {name:"Kaoru Mitoma", nat:"Japan", club:"Brighton & Hove Albion", pos:["LW"]},
+  {name:"Takefusa Kubo", nat:"Japan", club:"Real Sociedad", pos:["RW"]},
+  {name:"Memphis Depay", nat:"Netherlands", club:"Corinthians", pos:["ST"]},
+  {name:"Nathan Aké", nat:"Netherlands", club:"Manchester City", pos:["CB"]},
+  {name:"Gabriel Martinelli", nat:"Brazil", club:"Arsenal", pos:["LW"]},
+  {name:"Jordi Alba", nat:"Spain", club:"Inter Miami", pos:["LB"]},
+  {name:"Fermín López", nat:"Spain", club:"Barcelona", pos:["CM","CAM"]},
+  {name:"Lamine Yamal", nat:"Spain", club:"Barcelona", pos:["RW"]},
+  {name:"Raphinha", nat:"Brazil", club:"Barcelona", pos:["RW","LW"]},
+  {name:"Jules Koundé", nat:"France", club:"Barcelona", pos:["CB","RB"]},
+  {name:"Pau Cubarsí", nat:"Spain", club:"Barcelona", pos:["CB"]},
+  {name:"Alejandro Balde", nat:"Spain", club:"Barcelona", pos:["LB"]},
+  {name:"Dani Olmo", nat:"Spain", club:"Barcelona", pos:["CAM","RW"]},
+  {name:"Savinho", nat:"Brazil", club:"Manchester City", pos:["RW","LW"]},
+  {name:"Joško Gvardiol", nat:"Croatia", club:"Manchester City", pos:["CB","LB"]},
+  {name:"Éder Militão", nat:"Brazil", club:"Real Madrid", pos:["CB"]},
+  {name:"Dean Huijsen", nat:"Spain", club:"Real Madrid", pos:["CB"]},
+  {name:"Fede Valverde", nat:"Uruguay", club:"Real Madrid", pos:["CM"]},
+  {name:"Aurélien Tchouaméni", nat:"France", club:"Real Madrid", pos:["CDM"]},
+  {name:"Arda Güler", nat:"Turkey", club:"Real Madrid", pos:["CAM"]},
+  {name:"Rodrygo", nat:"Brazil", club:"Real Madrid", pos:["RW"]},
+  {name:"Brahim Díaz", nat:"Morocco", club:"Real Madrid", pos:["CAM","RW"]}
+];
+
+const MAX_GUESSES = 8;
+let secret, guesses, gameOver, isDaily;
+
+function dailyIndex(){
+  const start = Date.UTC(2024,0,1);
+  const now = Date.now();
+  const days = Math.floor((now-start)/86400000);
+  return ((days % players.length) + players.length) % players.length;
+}
+
+function startGame(daily){
+  isDaily = daily;
+  guesses = [];
+  gameOver = false;
+  if(daily){
+    secret = players[dailyIndex()];
+  } else {
+    let idx;
+    do { idx = Math.floor(Math.random()*players.length); } while(players[idx].name === (secret && secret.name));
+    secret = players[idx];
+  }
+  document.getElementById('mode-chip').innerHTML = 'MODE <b>' + (daily ? 'DAILY' : 'INFINITE') + '</b>';
+  document.getElementById('guess-count').textContent = '0';
+  document.getElementById('result-banner').classList.remove('show','win','lose');
+  document.getElementById('guess-input').disabled = false;
+  document.getElementById('guess-input').value = '';
+  buildEmptyBoard();
+  hideSuggestions();
+}
+
+function buildEmptyBoard(){
+  const body = document.getElementById('board-body');
+  body.innerHTML = '';
+  for(let i=0;i<MAX_GUESSES;i++){
+    const tr = document.createElement('tr');
+    tr.id = 'row-'+i;
+    for(let c=0;c<4;c++){
+      const td = document.createElement('td');
+      const div = document.createElement('div');
+      div.className = 'tile' + (c===0 ? ' name-tile' : '');
+      td.appendChild(div);
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+}
+
+function evalPosition(guessPos, secretPos){
+  const same = guessPos.length===secretPos.length && guessPos.every(p=>secretPos.includes(p));
+  if(same) return 'correct';
+  const overlap = guessPos.some(p=>secretPos.includes(p));
+  return overlap ? 'close' : 'wrong';
+}
+
+function submitGuess(player){
+  if(gameOver) return;
+  if(guesses.find(g=>g.name===player.name)) return;
+
+  const row = guesses.length;
+  guesses.push(player);
+  document.getElementById('guess-count').textContent = guesses.length;
+
+  const natState = player.nat === secret.nat ? 'correct' : 'wrong';
+  const clubState = player.club === secret.club ? 'correct' : 'wrong';
+  const posState = evalPosition(player.pos, secret.pos);
+  const win = player.name === secret.name;
+
+  const tr = document.getElementById('row-'+row);
+  const tiles = tr.querySelectorAll('.tile');
+  const data = [
+    {text: player.name, state: win ? 'correct' : null},
+    {text: player.nat, state: natState},
+    {text: player.club, state: clubState},
+    {text: player.pos.join(' / '), state: posState}
+  ];
+
+  data.forEach((d, i) => {
+    const tile = tiles[i];
+    setTimeout(()=>{
+      tile.classList.add('flat');
+      setTimeout(()=>{
+        tile.textContent = d.text;
+        if(d.state) tile.classList.add(d.state);
+        tile.classList.remove('flat');
+      }, 160);
+    }, i*160);
+  });
+
+  const totalDelay = 4*160 + 200;
+  setTimeout(()=>{
+    if(win){
+      endGame(true);
+    } else if(guesses.length >= MAX_GUESSES){
+      endGame(false);
+    }
+  }, totalDelay);
+
+  document.getElementById('guess-input').value='';
+  hideSuggestions();
+}
+
+function endGame(win){
+  gameOver = true;
+  document.getElementById('guess-input').disabled = true;
+  const banner = document.getElementById('result-banner');
+  banner.classList.add('show', win ? 'win' : 'lose');
+  document.getElementById('result-title').textContent = win ? 'Full-time — you won!' : 'Full-time — better luck next time';
+  document.getElementById('result-sub').innerHTML = 'The mystery player was <span class="player-name">'+secret.name+'</span> ('+secret.club+')';
+}
+
+/* ---------------- Autocomplete ---------------- */
+const input = document.getElementById('guess-input');
+const suggestionsBox = document.getElementById('suggestions');
+
+function hideSuggestions(){
+  suggestionsBox.style.display='none';
+  suggestionsBox.innerHTML='';
+}
+
+input.addEventListener('input', ()=>{
+  const val = input.value.trim().toLowerCase();
+  if(!val){ hideSuggestions(); return; }
+  const already = guesses.map(g=>g.name);
+  const matches = players.filter(p=>
+    p.name.toLowerCase().includes(val) && !already.includes(p.name)
+  ).slice(0,6);
+  if(matches.length===0){ hideSuggestions(); return; }
+  suggestionsBox.innerHTML='';
+  matches.forEach(p=>{
+    const btn = document.createElement('button');
+    btn.innerHTML = '<span>'+p.name+'</span><span class="s-club">'+p.club+'</span>';
+    btn.addEventListener('click', ()=>submitGuess(p));
+    suggestionsBox.appendChild(btn);
+  });
+  suggestionsBox.style.display='block';
+});
+
+input.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter'){
+    const val = input.value.trim().toLowerCase();
+    const match = players.find(p=>p.name.toLowerCase()===val);
+    if(match) submitGuess(match);
+  }
+});
+
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.search-wrap')) hideSuggestions();
+});
+
+/* ---------------- Buttons ---------------- */
+document.getElementById('help-btn').addEventListener('click', ()=>{
+  document.getElementById('modal-overlay').classList.add('show');
+});
+document.getElementById('modal-close').addEventListener('click', ()=>{
+  document.getElementById('modal-overlay').classList.remove('show');
+});
+document.getElementById('modal-overlay').addEventListener('click', (e)=>{
+  if(e.target.id==='modal-overlay') document.getElementById('modal-overlay').classList.remove('show');
+});
+
+document.getElementById('new-game-btn').addEventListener('click', ()=>{
+  startGame(false);
+});
+
+document.getElementById('copy-btn').addEventListener('click', ()=>{
+  let text = 'Footballe '+(isDaily?'(Daily)':'(Infinite)')+' '+guesses.length+'/'+MAX_GUESSES+'\n';
+  guesses.forEach(g=>{
+    const nat = g.nat===secret.nat ? '🟩' : '⬛';
+    const club = g.club===secret.club ? '🟩' : '⬛';
+    const posState = evalPosition(g.pos, secret.pos);
+    const pos = posState==='correct' ? '🟩' : (posState==='close' ? '🟨' : '⬛');
+    text += nat+club+pos+'\n';
+  });
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn = document.getElementById('copy-btn');
+    const old = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(()=>btn.textContent=old, 1500);
+  });
+});
+
+/* ---------------- Init ---------------- */
+startGame(true);
+</script>
+</body>
+</html>
